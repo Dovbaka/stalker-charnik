@@ -81,7 +81,7 @@ function sheetArtifact(a: Record<string, unknown>): Artifact {
   return {
     id: String(a.id), name: txt(a.name) || "Артефакт", catId: txt(a.catId),
     type: TYPE_KEYS.has(txt(a.type)) ? (a.type as ArtType) : "", rarity: RARITY_KEYS.has(txt(a.rarity)) ? (a.rarity as ArtRarity) : "",
-    d: txt(a.d), note: old ? txt(a.fx) : txt(a.note), fx: old ? {} : readArtFx(a.fx), secret: !old && a.secret === true, on: !!a.on,
+    d: txt(a.d), note: old ? txt(a.fx) : txt(a.note), fx: old ? {} : readArtFx(a.fx), w: Math.max(0, num(a.w)), secret: !old && a.secret === true, on: !!a.on,
   };
 }
 
@@ -159,20 +159,21 @@ export function protection(c: Character): Record<"kin" | "acid" | "fire" | "elec
 export const radTurnText = (v: number) => (v > 0 ? `Артефакти: +${v} рад на початку кожного ходу.` : `Артефакти виводять ${-v} рад на початку кожного ходу.`);
 /** Takes an artefact from the catalogue as a copy; it goes to the backpack, not into a container. */
 export function addArtifact(c: Character, e: CatArtifact, id = uid()): void {
-  c.artifacts.push({ id, name: e.n, catId: e.id, type: e.type, rarity: e.rarity, d: e.d, note: e.note, fx: { ...e.fx }, secret: e.secret, on: false });
+  c.artifacts.push({ id, name: e.n, catId: e.id, type: e.type, rarity: e.rarity, d: e.d, note: e.note, fx: { ...e.fx }, w: num(e.w), secret: e.secret, on: false });
 }
 
-/** What the load is made of: the backpack, the weapons, and the armour when it is counted. */
-export function weightParts(c: Character): { items: number; weapons: number; armor: number } {
+/** What the load is made of: the backpack, the weapons, the armour when it is counted, and every artefact, in a container or not. */
+export function weightParts(c: Character): { items: number; weapons: number; armor: number; artifacts: number } {
   let items = 0, weapons = 0;
   for (const it of c.items) items += num(it.qty) * num(it.w);
   for (const g of c.weapons) weapons += num(g.w);
   const armor = c.armors.reduce((sum, a) => sum + (a.countW ? num(a.w) : 0), 0);
-  return { items, weapons, armor };
+  const artifacts = c.artifacts.reduce((sum, a) => sum + num(a.w), 0);
+  return { items, weapons, armor, artifacts };
 }
 export function totalWeight(c: Character): number {
   const p = weightParts(c);
-  return p.items + p.weapons + p.armor;
+  return p.items + p.weapons + p.armor + p.artifacts;
 }
 
 /* ---------- derived state ---------- */

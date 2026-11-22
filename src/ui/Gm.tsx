@@ -42,9 +42,13 @@ export function GmMenu() {
       const i = list.findIndex(e => e.id === d.e.id);
       if (i >= 0) list[i] = d.e; else list.push(d.e);
     });
-    if (d.kind === "artifacts" && !d.e.secret && (!was || (was.e as CatArtifact).secret)) {
-      const id = d.e.id;
-      for (const sid of Object.keys(st.mine)) camp.update(sid, x => { for (const it of x.artifacts) if (it.catId === id && it.secret) it.secret = false; });
+    if (d.kind === "artifacts" && was) {
+      // making the properties public reveals them on every copy; a new weight is the artefact's, so every copy gets it too
+      const e = d.e, old = was.e as CatArtifact;
+      const reveal = !e.secret && old.secret, weigh = e.w !== old.w;
+      if (reveal || weigh) for (const sid of Object.keys(st.mine)) camp.update(sid, x => {
+        for (const it of x.artifacts) if (it.catId === e.id) { if (reveal) it.secret = false; if (weigh) it.w = e.w; }
+      });
     }
     setDlg(null);
     if (!was) {
@@ -99,7 +103,7 @@ export function GmMenu() {
           <div className="wgh lbl">{tn}</div>
           {xs.map(a => (
             <Entry key={a.id} id={a.id} name={a.n} price={a.p} hidden={!!a.hidden} edit={() => open({ kind: "artifacts", e: a })}
-              meta={[RARITY_NAME[a.rarity], a.secret ? "властивості приховані" : "властивості відомі"].join(" · ")} extra={a.note}
+              meta={[RARITY_NAME[a.rarity], kg(a.w) + " кг", a.secret ? "властивості приховані" : "властивості відомі"].join(" · ")} extra={a.note}
               chips={<FxChips fx={a.fx} />} />
           ))}
         </div>
@@ -356,6 +360,7 @@ function ArtifactFields({ a, set }: { a: CatArtifact; set: (fn: (x: CatArtifact)
       <Lab name="Тип"><select className="in" value={a.type} onChange={e => set(x => { x.type = e.target.value as ArtType; })}>{ART_TYPES.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Lab>
       <Lab name="Поширеність"><select className="in" value={a.rarity} onChange={e => set(x => { x.rarity = e.target.value as ArtRarity; })}>{ART_RARITY.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Lab>
       <Lab name="Ціна, куп."><NumIn value={a.p} set={v => set(x => { x.p = Math.round(v); })} /></Lab>
+      <Lab name="Вага, кг"><NumIn value={a.w} set={v => set(x => { x.w = v; })} /></Lab>
       <Lab name="Опис" wide><Area value={a.d} rows={2} set={v => set(x => { x.d = v; })} /></Lab>
       <FxPicker title="Ефекти, які чарнік рахує сам" info={ART_FX_INFO.map(f => ({ ...f, start: f.key === "radTurn" ? 5 : 1 }))} fx={a.fx}
         set={fn => set(x => { fn(x.fx); })} empty="Жодного. Додай зі списку нижче."

@@ -38,7 +38,7 @@ function MoneyBox({ c, d, ro, up }: SheetApi) {
   };
   const limit = d.cap * 1.5;
   const parts = weightParts(c);
-  const made = ([["зброя", parts.weapons], ["броня", parts.armor], ["речі", parts.items]] as [string, number][]).filter(([, w]) => w > 0).map(([n, w]) => `${n} ${kg(w)}`).join(" · ");
+  const made = ([["зброя", parts.weapons], ["броня", parts.armor], ["речі", parts.items], ["артефакти", parts.artifacts]] as [string, number][]).filter(([, w]) => w > 0).map(([n, w]) => `${n} ${kg(w)}`).join(" · ");
   return (
     <div className="stack">
       <Box title="Купони" ro={ro}>
@@ -374,9 +374,13 @@ function ArtifactsBox({ c, ro, edit, up }: SheetApi) {
           const isOpen = open === a.id, k = known(a), stt = states[a.id];
           return (
             <div className="card" key={a.id}>
-              <div style={{ display: "grid", gap: 2, minWidth: 0 }}>
-                <b style={{ overflowWrap: "anywhere" }}>{a.name}</b>
-                {(a.type || a.rarity) && <span className="hint">{[TYPE_NAME[a.type], RARITY_NAME[a.rarity]].filter(Boolean).join(" · ")}</span>}
+              <div className="row between" style={{ alignItems: "flex-start" }}>
+                <div style={{ display: "grid", gap: 2, minWidth: 0 }}>
+                  <b style={{ overflowWrap: "anywhere" }}>{a.name}</b>
+                  {(a.type || a.rarity) && <span className="hint">{[TYPE_NAME[a.type], RARITY_NAME[a.rarity]].filter(Boolean).join(" · ")}</span>}
+                </div>
+                {/* the weight is felt in the hand, so it shows even while the properties are hidden */}
+                <span className="iw num">{kg(num(a.w))} кг</span>
               </div>
               {k ? <><FxChips fx={a.fx} />{a.note && <span className="hint">{a.note}</span>}</> : <span className="hint">Властивості невідомі.</span>}
               {stt === "noslot" && <div className="neg">Не діє: {cap ? `контейнерів лише ${cap}` : "немає вільного контейнера"}.</div>}
@@ -388,6 +392,7 @@ function ArtifactsBox({ c, ro, edit, up }: SheetApi) {
               </div>
               {(edit || isOpen) && !ro && <>
                 {a.d && <span className="hint">{a.d}</span>}
+                <div className="fgrid"><Lab name="Вага, кг"><NumIn value={num(a.w)} set={v => up(x => { x.artifacts[i].w = v; })} /></Lab></div>
                 {st.gm && <Check checked={!a.secret} set={v => up(x => { x.artifacts[i].secret = !v; })}>Властивості відомі гравцю: ефекти діють</Check>}
                 <div><Confirm sm={false} label="Викинути" ask="Точно викинути?" title="Викинути артефакт" onConfirm={() => toast(`Викинуто: ${a.name}.`, up(x => { x.artifacts.splice(i, 1); }))} /></div>
               </>}
@@ -413,7 +418,7 @@ function ArtifactsBox({ c, ro, edit, up }: SheetApi) {
                 <Btn pri onClick={add}>Додати</Btn>
                 <Btn onClick={() => setAdding(false)}>Скасувати</Btn>
               </div>
-              {picked && <span className="hint">{[RARITY_NAME[picked.rarity], picked.d].filter(Boolean).join(". ")}</span>}
+              {picked && <span className="hint">{[RARITY_NAME[picked.rarity], num(picked.w) > 0 ? `${kg(num(picked.w))} кг` : "", picked.d].filter(Boolean).join(". ")}</span>}
               {picked && (st.gm || !picked.secret) ? <FxChips fx={picked.fx} /> : picked && <span className="hint">Властивості невідомі.</span>}
               {picked?.p ? <Check checked={buy} set={setBuy}>Купити: списати купони</Check> : null}
             </> : <>

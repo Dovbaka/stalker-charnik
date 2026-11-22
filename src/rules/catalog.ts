@@ -46,7 +46,7 @@ export const newCatGun = (): CatGun => ({ id: uid(), n: "", g: "", skill: "rifle
 export const newCatItem = (): CatItem => ({ id: uid(), g: "", n: "", w: 0, p: 0 });
 export const newCatArmor = (): CatArmor => ({ id: uid(), n: "", kin: 0, acid: 0, fire: 0, elec: 0, rad: 0, w: 0, slots: 0, p: 0 });
 /** A new artefact keeps its properties from players until the GM unticks that. */
-export const newCatArtifact = (): CatArtifact => ({ id: uid(), n: "", type: "grav", rarity: "common", d: "", note: "", fx: {}, p: 0, secret: true });
+export const newCatArtifact = (): CatArtifact => ({ id: uid(), n: "", type: "grav", rarity: "common", d: "", note: "", fx: {}, p: 0, w: 0, secret: true });
 
 /* ---------- reading a stored catalogue: anything missing or malformed gets a safe value ---------- */
 const str = (v: unknown, d = "") => (typeof v === "string" ? v : d);
@@ -98,7 +98,7 @@ function readArtifact(o: Record<string, unknown>): CatArtifact {
   const a: CatArtifact = {
     id: str(o.id) || uid(), n: str(o.n, "Артефакт"),
     type: ART_TYPE_KEYS.has(str(o.type)) ? (o.type as ArtType) : "unique", rarity: ART_RARITY_KEYS.has(str(o.rarity)) ? (o.rarity as ArtRarity) : "common",
-    d: str(o.d), note: str(o.note), fx: readArtFx(o.fx), p: nr(o.p), secret: o.secret !== false,
+    d: str(o.d), note: str(o.note), fx: readArtFx(o.fx), p: nr(o.p), w: Math.max(0, nr(o.w)), secret: o.secret !== false,
   };
   if (o.hidden) a.hidden = true;
   return a;

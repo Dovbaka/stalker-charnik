@@ -244,10 +244,12 @@ export interface ArtifactEntry {
   note: string;
   fx: ArtFx;
   p: number;
+  /** weight, kg; the GM's document gives none, so the built-in ones start at 0 */
+  w: number;
   /** properties hidden from players until the GM unticks it */
   secret: boolean;
 }
-const art = (n: string, type: ArtType, rarity: ArtRarity, fx: ArtFx, d: string, note = ""): ArtifactEntry => ({ n, type, rarity, d, note, fx, p: 0, secret: true });
+const art = (n: string, type: ArtType, rarity: ArtRarity, fx: ArtFx, d: string, note = ""): ArtifactEntry => ({ n, type, rarity, d, note, fx, p: 0, w: 0, secret: true });
 const LONGER = "Рана кровить удвічі довше.";
 /**
  * The artefacts of the GM's document of 2026-11-14, by its headings. Rarity follows the document's anomaly lists:

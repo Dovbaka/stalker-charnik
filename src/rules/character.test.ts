@@ -80,7 +80,7 @@ describe("conditions", () => {
     const c = simka();
     c.weapons.push({ id: "g", name: "СВД", skill: "rifles", dmg: "2к10", mag: 10, cur: 10, modes: "напівавтомат", range: "", w: 4.3, cal: "7.62×54", nato: false, jams: 0, note: "", on: true, mods: [] });
     c.items.push({ id: "a", name: "Бинт", qty: 2, w: 0.1, note: "" });
-    expect(weightParts(c)).toEqual({ items: 0.2, weapons: 4.3, armor: 0 });
+    expect(weightParts(c)).toEqual({ items: 0.2, weapons: 4.3, armor: 0, artifacts: 0 });
     c.armors[0].countW = true;
     expect(weightParts(c).armor).toBe(3);
     c.armors.push({ ...newArmor(), w: 8 });
@@ -377,7 +377,20 @@ describe("artefacts", () => {
 
   it("an artefact typed in before the catalogue keeps its text as a note", () => {
     const c = migrate({ artifacts: [{ id: "a", name: "Медуза", fx: "+1 кінетика" }] });
-    expect(c.artifacts[0]).toMatchObject({ id: "a", name: "Медуза", catId: "", note: "+1 кінетика", fx: {}, secret: false, on: false });
+    expect(c.artifacts[0]).toMatchObject({ id: "a", name: "Медуза", catId: "", note: "+1 кінетика", fx: {}, w: 0, secret: false, on: false });
+  });
+
+  it("an artefact weighs what the catalogue says, in a container or in the backpack", () => {
+    const cat = readCatalog({ artifacts: [{ id: "r1", n: "Каменюка", type: "grav", w: 4.5 }, { n: "Пушинка", w: -2 }] })!;
+    expect(cat.artifacts.map(a => a.w)).toEqual([4.5, 0]);
+    expect(readCatalog({ artifacts: [{ n: "Стара" }] })!.artifacts[0].w).toBe(0);
+    const c = simka();
+    addArtifact(c, cat.artifacts[0], "k1");
+    addArtifact(c, cat.artifacts[0], "k2"); c.artifacts[1].on = true;
+    expect(weightParts(c).artifacts).toBe(9);
+    expect(derive(c).weight).toBe(derive(simka()).weight + 9);
+    // sheets saved before weights existed read 0
+    expect(migrate({ artifacts: [{ id: "x", name: "Медуза", catId: "r-0", fx: {} }] }).artifacts[0].w).toBe(0);
   });
 
   it("only worn ones in the worn armour's containers count, and identical ones count once", () => {

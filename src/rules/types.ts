@@ -78,6 +78,8 @@ export interface Artifact {
   /** effects the sheet does not count, in words: bleeding, healing */
   note: string;
   fx: ArtFx;
+  /** weight, kg: some artefacts are very heavy (the GM, 2026-11-22); counted in the load, in a container or not */
+  w: number;
   /** properties hidden from the player until the GM reveals them */
   secret: boolean;
   /** in a container of the worn armour */
