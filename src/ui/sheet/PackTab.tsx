@@ -337,7 +337,7 @@ export function FxChips({ fx }: { fx: ArtFx }) {
 }
 
 /**
- * Artefacts come from the GM's catalogue. Ticking «У контейнері» puts one into a container of the worn armour; the rules then count
+ * Artefacts come from the GM's catalogue. Ticking «Споряджено» (called «У контейнері» before 2026-11-22) puts one into a container of the worn armour; the rules then count
  * its numbers into attributes and protection. A player sees an artefact's properties only once the GM has made them known.
  */
 function ArtifactsBox({ c, ro, edit, up }: SheetApi) {
@@ -387,7 +387,7 @@ function ArtifactsBox({ c, ro, edit, up }: SheetApi) {
               {stt === "same" && <div className="neg">Не діє: такий самий уже працює, однакові не сумуються.</div>}
               {stt === "secret" && st.gm && <div className="amber">Не діє, доки властивості приховані від гравця.</div>}
               <div className="row between">
-                <Check checked={a.on} disabled={ro || (!a.on && used >= cap)} set={v => up(x => { x.artifacts[i].on = v; })}>У контейнері</Check>
+                <Check checked={a.on} disabled={ro || (!a.on && used >= cap)} set={v => up(x => { x.artifacts[i].on = v; })}>Споряджено</Check>
                 {!ro && !edit && <Btn sm pri={isOpen} onClick={() => setOpen(isOpen ? "" : a.id)}>{isOpen ? "Готово" : "Змінити"}</Btn>}
               </div>
               {(edit || isOpen) && !ro && <>
