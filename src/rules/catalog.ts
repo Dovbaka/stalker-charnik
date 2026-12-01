@@ -23,8 +23,8 @@ export const DEFAULT_CATALOG: Catalog = {
 
 
 /**
- * What a player sees: the GM hides entries that are not open to players yet, and unknown items and artefacts are never listed
- * for players, since their names would give them away (owner, 2026-12-01). The GM hands those out.
+ * What a player sees: hidden entries are not listed. A hidden item or artefact is also unknown to players (`secret`), and its name
+ * would give it away, so it is never listed either (owner, 2026-12-01). The GM hands those out.
  */
 export function forViewer(cat: Catalog, gm: boolean): Catalog {
   if (gm) return cat;
@@ -83,8 +83,9 @@ function readItem(o: Record<string, unknown>): CatItem {
   if (nr(o.uses) > 0) m.uses = nr(o.uses);
   const fx = readItemFx(o.fx);
   if (fx) m.fx = fx;
-  if (o.secret === true && !m.ammo) m.secret = true;
-  if (o.hidden) m.hidden = true;
+  // one state for a thing (owner, 2026-12-01): hidden from players means unknown to them; rounds can only be kept out of the list
+  if (!m.ammo && (o.secret === true || o.hidden)) m.secret = true;
+  if (o.hidden && m.ammo) m.hidden = true;
   return m;
 }
 function readArmor(o: Record<string, unknown>): CatArmor {
@@ -105,9 +106,10 @@ function readArtifact(o: Record<string, unknown>): CatArtifact {
   const a: CatArtifact = {
     id: str(o.id) || uid(), n: str(o.n, "Артефакт"),
     type: ART_TYPE_KEYS.has(str(o.type)) ? (o.type as ArtType) : "unique", rarity: ART_RARITY_KEYS.has(str(o.rarity)) ? (o.rarity as ArtRarity) : "common",
-    d: str(o.d), note: str(o.note), fx: readArtFx(o.fx), p: nr(o.p), w: Math.max(0, nr(o.w)), secret: o.secret !== false,
+    d: str(o.d), note: str(o.note), fx: readArtFx(o.fx), p: nr(o.p), w: Math.max(0, nr(o.w)),
+    // one state: hidden from players means unknown to them and doing nothing (owner, 2026-12-01)
+    secret: o.secret !== false || !!o.hidden,
   };
-  if (o.hidden) a.hidden = true;
   return a;
 }
 

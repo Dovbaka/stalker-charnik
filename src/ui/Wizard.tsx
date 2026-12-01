@@ -44,7 +44,7 @@ export function Wizard({ draft: w, cat, change, cancel, finish }: { draft: Draft
           <Lab name="Коротко про себе" wide><Area rows={3} value={d.id.about} set={v => change(x => { x.d.id.about = v; })} /></Lab>
         </div>
         <div className="sep" />
-        <div className="lbl">Здібність від майстра, якщо він її вже дав</div>
+        <div className="lbl">Здібність від Майстра, якщо він її вже дав</div>
         <div className="fgrid">
           <Lab name="Назва" wide><Text value={w.ab.name} set={v => change(x => { x.ab.name = v; })} /></Lab>
           <Lab name="Що робить" wide><Area value={w.ab.text} set={v => change(x => { x.ab.text = v; })} /></Lab>
@@ -53,7 +53,7 @@ export function Wizard({ draft: w, cat, change, cancel, finish }: { draft: Draft
     </>;
   } else if (st === 1) {
     body = <>
-      <h2>Розподіли 16 балів</h2>
+      <h2>16 балів характеристик</h2>
       <div>
         <div className="pad">
           <p className="hint">Кожна характеристика від 1 до 6. Її додають до к10 у перевірках.</p>
@@ -72,7 +72,7 @@ export function Wizard({ draft: w, cat, change, cancel, finish }: { draft: Draft
     </>;
   } else if (st === 2) {
     body = <>
-      <h2>Розподіли 18 балів</h2>
+      <h2>18 балів навичок</h2>
       <div>
         <div className="pad"><p className="hint">Рівень коштує стільки балів, який він за номером: перший 1, другий ще 2, третій ще 3. П'ятий рівень разом коштує 15.</p></div>
         {SKILL_GROUPS.map(g => (
@@ -131,7 +131,7 @@ export function Wizard({ draft: w, cat, change, cancel, finish }: { draft: Draft
     const skills = SKILL_KEYS.filter(k => num(d.skills[k]) > 0).map(k => `${SKILL_NAME[k]} ${d.skills[k]}`).join(", ") || "жодної";
     const gear = draftGearList(w, cat).join(", ") || "нічого";
     body = <>
-      <h2>Перевір і створи</h2>
+      <h2>Підсумок</h2>
       <div className="pad">
         <div className="sum"><div className="lbl">Сталкер</div><p><b>{d.id.callsign}</b>{d.id.role ? ", " + d.id.role : ""}{d.id.age ? `, ${d.id.age} р.` : ""}</p>
           <p className="hint">Пул удачі: {num(d.luck.pool)}</p></div>

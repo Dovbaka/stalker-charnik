@@ -12,13 +12,13 @@ export function GmFrame({ sec, sub, sync, children }: { sec: "gm" | "npcs" | "en
   return (
     <div className="sc-gm">
       <header className="top">
-        <div className="who"><h1>Меню майстра</h1><div className="sub">{sub}</div></div>
+        <div className="who"><h1>Меню Майстра</h1><div className="sub">{sub}</div></div>
         <div className="top-r">
           <span className={cx("sync", sync === "err" && "s-err", sync === "saving" && "s-saving")} style={{ visibility: status ? "visible" : "hidden" }}>{status || "·"}</span>
           <Btn sm className="ib" onClick={() => navigate({ name: "roster" })}><IconPeople />Персонажі</Btn>
         </div>
       </header>
-      <nav className="tabs gmsec" aria-label="Розділи меню майстра">
+      <nav className="tabs gmsec" aria-label="Розділи меню Майстра">
         {SECTIONS.map(([name, label]) => (
           <button type="button" key={name} className={cx("tab", sec === name && "on")} aria-current={sec === name ? "page" : undefined}
             onClick={() => navigate({ name } as Route)}>{label}</button>

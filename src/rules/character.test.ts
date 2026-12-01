@@ -475,6 +475,17 @@ describe("unknown things", () => {
     expect(forViewer(cat, true)).toBe(cat);
   });
 
+  it("one state: a hidden item or artefact is an unknown one; hidden rounds are only kept out of the list", () => {
+    const cat = readCatalog({
+      items: [{ g: "Різне", n: "NONSTOP", hidden: true }, { g: "Набої", ammo: true, cal: "30мм", pack: 1, hidden: true }],
+      artifacts: [{ n: "Око", hidden: true, secret: false }, { n: "Слиз", secret: false }],
+    })!;
+    expect(cat.items.map(m => [!!m.hidden, !!m.secret])).toEqual([[false, true], [true, false]]);
+    expect(cat.artifacts.map(x => [!!x.hidden, x.secret])).toEqual([[false, true], [false, false]]);
+    expect(forViewer(cat, false).items).toHaveLength(0);
+    expect(forViewer(cat, false).artifacts.map(x => x.n)).toEqual(["Слиз"]);
+  });
+
   it("an unknown thing given to a sheet stays unknown and never joins a known stack of the same name", () => {
     const c = simka();
     addMarketItem(c, { g: "Різне", n: "Ампула", w: 0.1, p: 0, fx: { hp: 5 } });

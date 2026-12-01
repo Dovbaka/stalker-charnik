@@ -2,7 +2,7 @@ import { useCampaign } from "../state/context";
 import { Btn, Trefoil, toast } from "./bits";
 
 // Google refuses to sign in inside the browsers built into Telegram and other apps, so the failures mention it.
-const IN_APP = "Якщо сторінка відкрита в Telegram чи іншому застосунку, відкрий її у звичайному браузері.";
+const IN_APP = "У Telegram та інших застосунках вхід через Google не працює: сторінку треба відкрити у звичайному браузері.";
 const SIGN_IN_ERRORS: Record<string, string> = {
   "auth/popup-blocked": `Браузер заблокував вікно входу. Дозволь спливні вікна для цього сайту. ${IN_APP}`,
   "auth/unauthorized-domain": "Цю адресу ще не дозволено у Firebase.",

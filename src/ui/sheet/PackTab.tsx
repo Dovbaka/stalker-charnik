@@ -14,8 +14,8 @@ function useCatalog() {
   return forViewer(st.catalog, st.gm);
 }
 const NOT_IN_CATALOG = "Цього вже немає в каталозі.";
-/** marks in the GM's lists: hidden from players' lists, unknown to players */
-const hiddenMark = (hidden?: boolean, secret?: boolean) => (secret ? " · невідомий" : hidden ? " · видає майстер" : "");
+/** a mark in the GM's lists for an entry hidden from players */
+const hiddenMark = (hidden?: boolean, secret?: boolean) => (hidden || secret ? " · приховано" : "");
 
 /** Everything the character owns: coupons, the load, weapons, armour, items, artefacts. */
 export function PackTab(api: SheetApi) {
@@ -276,7 +276,7 @@ function ItemsBox({ c, ro, edit, up }: SheetApi) {
           return (
             <div className={cx("irow", !q && "zero")} key={it.id}>
               <div className="nm">
-                <b>{name}{it.secret && st.gm && <span className="chip tagc">невідомий гравцю</span>}</b>
+                <b>{name}{it.secret && st.gm && <span className="chip tagc">приховано</span>}</b>
                 {known && it.uses != null && <span className="hint">у початому: {q > 0 ? num(it.uses) : 0}</span>}
               </div>
               {known && hasItemFx(it.fx) && <Btn sm pri disabled={q <= 0} title={`Вжити: ${itemFxText(it.fx)}`} onClick={() => { let msg = ""; const undo = up(x => { msg = useItem(x, it.id); }); if (msg) toast(msg, undo); }}>Вжити</Btn>}
@@ -292,7 +292,7 @@ function ItemsBox({ c, ro, edit, up }: SheetApi) {
                   {known && <Lab name="Назва"><Text value={it.name} set={v => up(x => { x.items[i].name = v; })} /></Lab>}
                   <Lab name="Вага однієї, кг"><NumIn value={num(it.w)} set={v => up(x => { x.items[i].w = v; })} /></Lab>
                   {known && <Lab name="Нотатка" wide><Text value={it.note} set={v => up(x => { x.items[i].note = v; })} /></Lab>}
-                  {st.gm && <Check wide checked={!it.secret} set={v => up(x => { if (v) delete x.items[i].secret; else x.items[i].secret = true; })}>Відомий гравцю: назву, нотатку й «Вжити» видно</Check>}
+                  {st.gm && <Check wide checked={!it.secret} set={v => up(x => { if (v) delete x.items[i].secret; else x.items[i].secret = true; })}>Відкрито гравцю: назву, нотатку й «Вжити» видно</Check>}
                   <div className="wide"><Confirm sm={false} label="Викинути" ask="Точно викинути?" title="Викинути річ" onConfirm={() => toast(`Викинуто: ${name}.`, up(x => { x.items.splice(i, 1); }))} /></div>
                 </div>
               )}
@@ -301,7 +301,7 @@ function ItemsBox({ c, ro, edit, up }: SheetApi) {
         })}
         {adding && <>
           {cat.items.length > 0 && <div className="addf">
-            <div className="lbl">З каталогу майстра</div>
+            <div className="lbl">З каталогу Майстра</div>
             <div className="row wrapg">
               <select className="in" aria-label="Що додати" value={picked?.id ?? ""} onChange={e => setPick(e.target.value)}>
                 {itemGroups(cat.items).map(grp => (
@@ -381,7 +381,7 @@ function ArtifactsBox({ c, ro, edit, up }: SheetApi) {
             <div className="card" key={a.id}>
               <div className="row between" style={{ alignItems: "flex-start" }}>
                 <div style={{ display: "grid", gap: 2, minWidth: 0 }}>
-                  <b style={{ overflowWrap: "anywhere" }}>{name}{a.secret && st.gm && <span className="chip tagc">невідомий гравцю</span>}</b>
+                  <b style={{ overflowWrap: "anywhere" }}>{name}{a.secret && st.gm && <span className="chip tagc">приховано</span>}</b>
                   {k && (a.type || a.rarity) && <span className="hint">{[TYPE_NAME[a.type], RARITY_NAME[a.rarity]].filter(Boolean).join(" · ")}</span>}
                 </div>
                 {/* the weight is felt in the hand, so it shows even while the properties are hidden */}
@@ -390,7 +390,7 @@ function ArtifactsBox({ c, ro, edit, up }: SheetApi) {
               {k ? <><FxChips fx={a.fx} />{a.note && <span className="hint">{a.note}</span>}</> : <span className="hint">Невідомий ефект.</span>}
               {stt === "noslot" && <div className="neg">Не діє: {cap ? `контейнерів лише ${cap}` : "немає вільного контейнера"}.</div>}
               {stt === "same" && <div className="neg">Не діє: такий самий уже працює, однакові не сумуються.</div>}
-              {stt === "secret" && st.gm && <div className="amber">Не діє, доки невідомий гравцю.</div>}
+              {stt === "secret" && st.gm && <div className="amber">Не діє, доки прихований від гравця.</div>}
               <div className="row between">
                 <Check checked={a.on} disabled={ro || (!a.on && used >= cap)} set={v => up(x => { x.artifacts[i].on = v; })}>Споряджено</Check>
                 {!ro && !edit && <Btn sm pri={isOpen} onClick={() => setOpen(isOpen ? "" : a.id)}>{isOpen ? "Готово" : "Змінити"}</Btn>}
@@ -398,7 +398,7 @@ function ArtifactsBox({ c, ro, edit, up }: SheetApi) {
               {(edit || isOpen) && !ro && <>
                 {k && a.d && <span className="hint">{a.d}</span>}
                 <div className="fgrid"><Lab name="Вага, кг"><NumIn value={num(a.w)} set={v => up(x => { x.artifacts[i].w = v; })} /></Lab></div>
-                {st.gm && <Check checked={!a.secret} set={v => up(x => { x.artifacts[i].secret = !v; })}>Відомий гравцю: назву, опис і ефекти видно, ефекти діють</Check>}
+                {st.gm && <Check checked={!a.secret} set={v => up(x => { x.artifacts[i].secret = !v; })}>Відкрито гравцю: назву, опис і ефекти видно, ефекти діють</Check>}
                 <div><Confirm sm={false} label="Викинути" ask="Точно викинути?" title="Викинути артефакт" onConfirm={() => toast(`Викинуто: ${name}.`, up(x => { x.artifacts.splice(i, 1); }))} /></div>
               </>}
             </div>
@@ -425,7 +425,7 @@ function ArtifactsBox({ c, ro, edit, up }: SheetApi) {
               </div>
               {picked && <span className="hint">{[RARITY_NAME[picked.rarity], num(picked.w) > 0 ? `${kg(num(picked.w))} кг` : "", picked.d].filter(Boolean).join(". ")}</span>}
               {picked && <FxChips fx={picked.fx} />}
-              {picked?.secret && <span className="amber">Невідомий гравцям: гравець побачить лише «Невідомий артефакт».</span>}
+              {picked?.secret && <span className="amber">Прихований: гравець побачить лише «Невідомий артефакт», і він не діє.</span>}
               {picked?.p ? <Check checked={buy} set={setBuy}>Купити: списати купони</Check> : null}
             </> : <>
               <p className="empty">Майстер ще не додав артефактів.</p>

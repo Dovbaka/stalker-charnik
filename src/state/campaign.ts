@@ -101,7 +101,7 @@ export class Campaign {
       this.closeSecret();
       if (!user) { this.set({ ...EMPTY, authReady: true }); return; }
       this.set({ ...EMPTY, authReady: true, user, gm: this.gms.includes(user.uid) });
-      this.stopChars = this.be.watchChars(docs => this.onChars(docs), code => this.set({ loaded: true, error: code === "permission-denied" ? "База не дала доступу. Вийди й увійди ще раз." : "Немає зв'язку з базою. Перевір інтернет." }));
+      this.stopChars = this.be.watchChars(docs => this.onChars(docs), code => this.set({ loaded: true, error: code === "permission-denied" ? "База не дала доступу. Потрібно вийти й увійти ще раз." : "Немає зв'язку з базою." }));
       this.stopCatalog = this.be.watchCatalog(raw => this.onCatalog(raw));
       if (this.state.gm) {
         this.stopNpcs = this.be.watchNpcs(raw => this.onNpcs(raw));
@@ -180,7 +180,7 @@ export class Campaign {
       () => { this.inFlight--; this.settle(); },
       (err: { code?: string }) => {
         this.inFlight--; this.set({ sync: "err" });
-        this.notify(err?.code === "permission-denied" ? "База відхилила запис: на цю картку немає прав." : "Не вдалося зберегти. Перевір інтернет.");
+        this.notify(err?.code === "permission-denied" ? "База відхилила запис: на цю картку немає прав." : "Не вдалося зберегти: немає зв'язку з базою.");
       });
   }
   private settle() { if (!this.inFlight && !this.timers.size && this.state.sync !== "ok") this.set({ sync: "ok" }); }
@@ -206,7 +206,7 @@ export class Campaign {
     const u = this.state.user;
     if (!u || !this.isMine(id)) return;
     clearTimeout(this.timers.get(id)); this.timers.delete(id);
-    this.be.deleteChar(id).catch(() => this.notify("Видалити не вдалося. Перевір інтернет."));
+    this.be.deleteChar(id).catch(() => this.notify("Видалити не вдалося: немає зв'язку з базою."));
     this.be.deleteSecret(u.uid, id).catch(() => {});
   }
 
@@ -231,7 +231,7 @@ export class Campaign {
       () => { this.catInFlight--; if (!this.catInFlight && !this.catTimer) this.set({ catalogSync: "ok" }); },
       (err: { code?: string }) => {
         this.catInFlight--; this.set({ catalogSync: "err" });
-        this.notify(err?.code === "permission-denied" ? "База відхилила запис: каталог змінює лише майстер." : "Каталог не зберігся. Перевір інтернет.");
+        this.notify(err?.code === "permission-denied" ? "База відхилила запис: каталог змінює лише Майстер." : "Каталог не зберігся: немає зв'язку з базою.");
       });
   }
 
@@ -256,7 +256,7 @@ export class Campaign {
       () => { this.npcInFlight--; if (!this.npcInFlight && !this.npcTimer) this.set({ npcSync: "ok" }); },
       (err: { code?: string }) => {
         this.npcInFlight--; this.set({ npcSync: "err" });
-        this.notify(err?.code === "permission-denied" ? "База відхилила запис: NPC змінює лише майстер." : "NPC не збереглися. Перевір інтернет.");
+        this.notify(err?.code === "permission-denied" ? "База відхилила запис: NPC змінює лише Майстер." : "NPC не збереглися: немає зв'язку з базою.");
       });
   }
 
@@ -304,7 +304,7 @@ export class Campaign {
     };
     this.be.saveEncounter(e).then(done, (err: { code?: string }) => {
       done(); this.set({ encSync: "err" });
-      this.notify(err?.code === "permission-denied" ? "База відхилила запис: енкаунтери веде лише майстер." : "Енкаунтер не зберігся. Перевір інтернет.");
+      this.notify(err?.code === "permission-denied" ? "База відхилила запис: енкаунтери веде лише Майстер." : "Енкаунтер не зберігся: немає зв'язку з базою.");
     });
   }
   removeEncounter(id: string): void {
@@ -312,7 +312,7 @@ export class Campaign {
     clearTimeout(this.encTimers.get(id)); this.encTimers.delete(id);
     const { [id]: _gone, ...rest } = this.state.encounters;
     this.set({ encounters: rest });
-    this.be.deleteEncounter(id).catch(() => this.notify("Видалити енкаунтер не вдалося. Перевір інтернет."));
+    this.be.deleteEncounter(id).catch(() => this.notify("Видалити енкаунтер не вдалося: немає зв'язку з базою."));
   }
 
   /* ----- private notes ----- */
@@ -346,7 +346,7 @@ export class Campaign {
     clearTimeout(this.secretTimer); this.secretTimer = undefined;
     const s = this.state.secret, u = this.state.user;
     if (!u || !s.id || !s.ready) return;
-    this.be.saveSecret(u.uid, s.id, s.text).catch(() => this.notify("Особисті нотатки не збереглися. Перевір інтернет."));
+    this.be.saveSecret(u.uid, s.id, s.text).catch(() => this.notify("Особисті нотатки не збереглися: немає зв'язку з базою."));
   }
 
   /** A full copy for a backup code: the sheet and, unless told otherwise, its private notes. */

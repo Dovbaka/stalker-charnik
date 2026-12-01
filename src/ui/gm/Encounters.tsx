@@ -79,7 +79,7 @@ export function EncounterView({ id }: { id: string }) {
         </div>
         <div className="col" id="foe-card">
           {foe ? <FoeBox key={foe.id} foe={foe} entry={entry} up={up} rea={rea} />
-            : <Box title="Ворог"><p className="empty">Додай ворогів з компендіуму.</p></Box>}
+            : <Box title="Ворог"><p className="empty">Ворогів ще немає.</p></Box>}
         </div>
         <div className="col">
           {foe && (foe.kind === "human" || rangedWeapons(foe).length > 0) && (

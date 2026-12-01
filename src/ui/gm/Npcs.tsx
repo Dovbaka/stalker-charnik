@@ -163,7 +163,7 @@ export function Dialog({ title, close, wide = true, children }: { title: string;
 
 function problem(e: NpcEntry): string {
   if (!e.n.trim()) return "Немає назви.";
-  if (!e.g.trim()) return "Обери групу.";
+  if (!e.g.trim()) return "Група не обрана.";
   return "";
 }
 
@@ -317,7 +317,7 @@ function GunTable({ name, rows, cat, set }: { name: string; rows: NpcGun[]; cat:
               <NumIn className="w3 num" label="До" value={r.hi} set={v => set(x => { x[i].hi = Math.max(1, Math.min(10, Math.round(v))); })} />
             </>}
             <select className="in" aria-label="Зброя" value={catGun(cat, r)?.id ?? ""} onChange={ev => { const g = cat.guns.find(x => x.id === ev.target.value); if (g) set(x => { x[i].gun = g.id; x[i].n = g.n; }); }}>
-              {!catGun(cat, r) && <option value="">{r.n || "— обери —"}</option>}
+              {!catGun(cat, r) && <option value="">{r.n || "— зброя не обрана —"}</option>}
               {groups.map(gr => <optgroup key={gr} label={gr}>{cat.guns.filter(g => g.g === gr).map(g => <option key={g.id} value={g.id}>{g.n}</option>)}</optgroup>)}
             </select>
             <Btn sm aria-label="Прибрати рядок" onClick={() => set(x => { x.splice(i, 1); })}>×</Btn>

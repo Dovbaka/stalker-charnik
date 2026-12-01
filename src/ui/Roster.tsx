@@ -45,7 +45,7 @@ export function Roster({ open, hasDraft, startWizard }: { open: (id: string) => 
     if (!txt) { toast("Коду немає."); return; }
     let obj: unknown;
     try { obj = txt[0] === "{" ? JSON.parse(txt) : await decode(txt); }
-    catch (err) { toast((err as Error)?.message === "old" ? "Цей браузер не вміє читати стиснутий код. Онови браузер." : "Код не читається. Перевір, що він скопійований повністю."); return; }
+    catch (err) { toast((err as Error)?.message === "old" ? "Цей браузер не вміє читати стиснутий код, потрібна новіша версія." : "Код не читається: можливо, його скопійовано не повністю."); return; }
     if (isObj(obj) && isObj(obj.char)) obj = obj.char;
     if (!isObj(obj) || !obj.attrs || !obj.skills) { toast("Це не код персонажа."); return; }
     const secret = typeof obj.secret === "string" ? obj.secret : "";
@@ -83,9 +83,9 @@ export function Roster({ open, hasDraft, startWizard }: { open: (id: string) => 
       <header className="top">
         <div className="who"><h1>S.T.A.L.K.E.R. TTRPG</h1></div>
         <div className="top-r">
-          <span className="sync">{st.user?.name}{st.gm ? " · майстер" : ""}</span>
+          <span className="sync">{st.user?.name}{st.gm ? " · Майстер" : ""}</span>
           <div className="row wrapg" style={{ justifyContent: "flex-end" }}>
-            {st.gm && <Btn sm pri onClick={() => navigate({ name: "gm" })}>Меню майстра</Btn>}
+            {st.gm && <Btn sm pri onClick={() => navigate({ name: "gm" })}>Меню Майстра</Btn>}
             <Btn sm onClick={() => camp.signOut()}>Вийти</Btn>
           </div>
         </div>
@@ -94,7 +94,7 @@ export function Roster({ open, hasDraft, startWizard }: { open: (id: string) => 
       <div className="rgrid">
         <Box title="Мої сталкери">
           <div>
-            {!st.loaded ? wait : my.length ? my.map(row) : <p className="empty">У тебе ще немає сталкера. Створи його за правилами майстра: 16 балів характеристик, 18 балів навичок і 4000 купонів на спорядження.</p>}
+            {!st.loaded ? wait : my.length ? my.map(row) : <p className="empty">Сталкерів ще немає. Новий створюється за правилами Майстра: 16 балів характеристик, 18 балів навичок і 4000 купонів на спорядження.</p>}
             <div className="addf"><div className="row wrapg">
               <Btn pri lg onClick={() => startWizard(true)}>Новий персонаж</Btn>
               {hasDraft && <Btn lg onClick={() => startWizard(false)}>Продовжити створення</Btn>}
@@ -116,7 +116,7 @@ export function Roster({ open, hasDraft, startWizard }: { open: (id: string) => 
         )}
         <Box title="Створити з коду">
           <div className="pad">
-            <Area className="code" value={imp} set={setImp} rows={4} label="Код персонажа" placeholder="Встав сюди код-копію персонажа" />
+            <Area className="code" value={imp} set={setImp} rows={4} label="Код персонажа" placeholder="Код-копія персонажа" />
             <div className="row wrapg">
               <Btn pri onClick={doImport}>Створити з коду</Btn>
               <label className="btn" style={{ display: "inline-flex", alignItems: "center" }}>З файлу
