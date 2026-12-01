@@ -36,6 +36,8 @@ export interface MarketEntry {
   d?: string;
   uses?: number;
   fx?: ItemFx;
+  /** unknown to players: not in their list, and a copy on a sheet shows as «Невідомий предмет» */
+  secret?: boolean;
   ammo?: boolean;
   cal?: string;
   pack?: number;

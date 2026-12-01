@@ -42,6 +42,11 @@ export function GmMenu() {
       const i = list.findIndex(e => e.id === d.e.id);
       if (i >= 0) list[i] = d.e; else list.push(d.e);
     });
+    if (d.kind === "items" && was && (was.e as CatItem).secret && !d.e.secret) {
+      // revealing an unknown thing reveals every copy on the sheets; items keep no link to the catalogue, so copies are found by name
+      const names = new Set([d.e.n, (was.e as CatItem).n].filter(Boolean));
+      for (const sid of Object.keys(st.mine)) camp.update(sid, x => { for (const it of x.items) if (it.secret && names.has(it.name)) delete it.secret; });
+    }
     if (d.kind === "artifacts" && was) {
       // making the properties public reveals them on every copy; a new weight is the artefact's, so every copy gets it too
       const e = d.e, old = was.e as CatArtifact;
@@ -88,7 +93,7 @@ export function GmMenu() {
         <div className="wgh lbl">{grp}</div>
         {list.filter(m => m.g === grp).map(m => (
           <Entry key={m.id} id={m.id} name={marketName(m) || "Без назви"} price={m.p} hidden={!!m.hidden} edit={() => open({ kind: "items", e: m })}
-            meta={[m.ammo ? "" : kg(m.w ?? 0) + " кг", m.uses ? `використань ${m.uses}` : "", m.fx ? `«Вжити»: ${itemFxText(m.fx)}` : ""].filter(Boolean).join(" · ")}
+            meta={[m.ammo ? "" : kg(m.w ?? 0) + " кг", m.uses ? `використань ${m.uses}` : "", m.fx ? `«Вжити»: ${itemFxText(m.fx)}` : "", m.secret ? "невідомий гравцям" : ""].filter(Boolean).join(" · ")}
             extra={m.d} />
         ))}
       </div>
@@ -103,7 +108,7 @@ export function GmMenu() {
           <div className="wgh lbl">{tn}</div>
           {xs.map(a => (
             <Entry key={a.id} id={a.id} name={a.n} price={a.p} hidden={!!a.hidden} edit={() => open({ kind: "artifacts", e: a })}
-              meta={[RARITY_NAME[a.rarity], kg(a.w) + " кг", a.secret ? "властивості приховані" : "властивості відомі"].join(" · ")} extra={a.note}
+              meta={[RARITY_NAME[a.rarity], kg(a.w) + " кг", a.secret ? "невідомий гравцям" : "відомий гравцям"].join(" · ")} extra={a.note}
               chips={<FxChips fx={a.fx} />} />
           ))}
         </div>
@@ -312,7 +317,7 @@ function ItemFields({ m, groups, set }: { m: CatItem; groups: string[]; set: (fn
   return (
     <div className="fgrid">
       <Check wide checked={!!m.ammo} set={v => set(x => {
-        if (v) { x.ammo = true; x.cal = x.cal || ""; x.pack = x.pack || 30; delete x.n; delete x.w; }
+        if (v) { x.ammo = true; x.cal = x.cal || ""; x.pack = x.pack || 30; delete x.n; delete x.w; delete x.secret; }
         else { delete x.ammo; delete x.cal; delete x.pack; x.n = x.n || ""; x.w = x.w ?? 0; }
       })}>Набої: назва складається з калібру й кількості</Check>
       {m.ammo ? <>
@@ -332,6 +337,9 @@ function ItemFields({ m, groups, set }: { m: CatItem; groups: string[]; set: (fn
           hint="Кожне «Вжити» знімає одну штуку, а з набору одне використання. Радіація: мінус виводить, плюс додає." />
       )}
       <Lab name="Опис" wide><Text value={m.d ?? ""} set={v => set(x => { if (v) x.d = v; else delete x.d; })} /></Lab>
+      {!m.ammo && <Check wide checked={!!m.secret} set={v => set(x => { if (v) x.secret = true; else delete x.secret; })}>
+        Невідомий предмет: гравці бачать лише «Невідомий предмет» без назви, опису й «Вжити», доки ти не відкриєш; у їхньому списку його немає
+      </Check>}
     </div>
   );
 }
@@ -366,7 +374,7 @@ function ArtifactFields({ a, set }: { a: CatArtifact; set: (fn: (x: CatArtifact)
         set={fn => set(x => { fn(x.fx); })} empty="Жодного. Додай зі списку нижче."
         hint="Мінус ослаблює: −4 захисту від електрики означає +4 шкоди електрикою. У радіації за хід плюс накопичує, мінус виводить." />
       <Lab name="Інші ефекти словами" wide><Text value={a.note} placeholder="кровотеча, лікування" set={v => set(x => { x.note = v; })} /></Lab>
-      <Check wide checked={a.secret} set={v => set(x => { x.secret = v; })}>Властивості приховані від гравців: поки приховані, артефакт не діє</Check>
+      <Check wide checked={a.secret} set={v => set(x => { x.secret = v; })}>Невідомий гравцям: вони бачать лише «Невідомий артефакт» без назви, опису й ефектів, і він не діє, доки ти не відкриєш</Check>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { forViewer, gunGroups, itemGroups } from "../../rules/catalog";
 import { ART_FX_INFO, ART_RARITY, ART_TYPES, MOD_CHOICES, MOD_INFO, SKILL_NAME, WEAPON_SKILLS, marketName, modPreset } from "../../rules/data";
-import { MAX_SLOTS, hasItemFx, itemFxText, addArmor, addArtifact, addGun, addMarketItem, artifactStates, artifactTotals, newArmor, newMod, slotsOf, useCharge, useItem, wear, weightParts, worn } from "../../rules/character";
+import { MAX_SLOTS, artifactName, itemName, hasItemFx, itemFxText, addArmor, addArtifact, addGun, addMarketItem, artifactStates, artifactTotals, newArmor, newMod, slotsOf, useCharge, useItem, wear, weightParts, worn } from "../../rules/character";
 import type { ArtFx, Artifact, SkillKey } from "../../rules/types";
 import { useCampaign } from "../../state/context";
 import { cx, fmt, kg, num, uid } from "../../util";
@@ -14,7 +14,8 @@ function useCatalog() {
   return forViewer(st.catalog, st.gm);
 }
 const NOT_IN_CATALOG = "Цього вже немає в каталозі.";
-const hiddenMark = (hidden?: boolean) => (hidden ? " · приховано" : "");
+/** marks in the GM's lists: hidden from players' lists, unknown to players */
+const hiddenMark = (hidden?: boolean, secret?: boolean) => (hidden ? " · приховано" : "") + (secret ? " · невідомий" : "");
 
 /** Everything the character owns: coupons, the load, weapons, armour, items, artefacts. */
 export function PackTab(api: SheetApi) {
@@ -240,7 +241,9 @@ function ArmorsBox({ c, ro, edit, up }: SheetApi) {
   );
 }
 
+/** Everything else carried. An unknown thing shows a player only «Невідомий предмет», its count and weight; the GM sees it all. */
 function ItemsBox({ c, ro, edit, up }: SheetApi) {
+  const [st] = useCampaign();
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState("");
   const [pick, setPick] = useState("");
@@ -269,15 +272,15 @@ function ItemsBox({ c, ro, edit, up }: SheetApi) {
       <div>
         {c.items.length === 0 && !adding && <p className="empty">Речей немає.</p>}
         {c.items.map((it, i) => {
-          const q = num(it.qty), isOpen = open === it.id;
+          const q = num(it.qty), isOpen = open === it.id, known = st.gm || !it.secret, name = itemName(it, st.gm);
           return (
             <div className={cx("irow", !q && "zero")} key={it.id}>
               <div className="nm">
-                <b>{it.name}</b>
-                {it.uses != null && <span className="hint">у початому: {q > 0 ? num(it.uses) : 0}</span>}
+                <b>{name}{it.secret && st.gm && <span className="chip tagc">невідомий гравцю</span>}</b>
+                {known && it.uses != null && <span className="hint">у початому: {q > 0 ? num(it.uses) : 0}</span>}
               </div>
-              {hasItemFx(it.fx) && <Btn sm pri disabled={q <= 0} title={`Вжити: ${itemFxText(it.fx)}`} onClick={() => { let msg = ""; const undo = up(x => { msg = useItem(x, it.id); }); if (msg) toast(msg, undo); }}>Вжити</Btn>}
-              {it.uses != null && !hasItemFx(it.fx) && <Btn sm disabled={q <= 0} onClick={() => toast(`${it.name}: одне використання.`, up(x => useCharge(x.items[i])))}>Використати</Btn>}
+              {known && hasItemFx(it.fx) && <Btn sm pri disabled={q <= 0} title={`Вжити: ${itemFxText(it.fx)}`} onClick={() => { let msg = ""; const undo = up(x => { msg = useItem(x, it.id); }); if (msg) toast(msg, undo); }}>Вжити</Btn>}
+              {known && it.uses != null && !hasItemFx(it.fx) && <Btn sm disabled={q <= 0} onClick={() => toast(`${it.name}: одне використання.`, up(x => useCharge(x.items[i])))}>Використати</Btn>}
               <Stepper value={q} min={0} max={9999} set={v => up(x => { x.items[i].qty = v; })} />
               {/* weight and «Змінити» keep to the right edge, also when they wrap to a line of their own */}
               <span className="iend">
@@ -286,10 +289,11 @@ function ItemsBox({ c, ro, edit, up }: SheetApi) {
               </span>
               {(edit || isOpen) && (
                 <div className="fgrid" style={{ flex: "1 1 100%" }}>
-                  <Lab name="Назва"><Text value={it.name} set={v => up(x => { x.items[i].name = v; })} /></Lab>
+                  {known && <Lab name="Назва"><Text value={it.name} set={v => up(x => { x.items[i].name = v; })} /></Lab>}
                   <Lab name="Вага однієї, кг"><NumIn value={num(it.w)} set={v => up(x => { x.items[i].w = v; })} /></Lab>
-                  <Lab name="Нотатка" wide><Text value={it.note} set={v => up(x => { x.items[i].note = v; })} /></Lab>
-                  <div className="wide"><Confirm sm={false} label="Викинути" ask="Точно викинути?" title="Викинути річ" onConfirm={() => toast(`Викинуто: ${it.name}.`, up(x => { x.items.splice(i, 1); }))} /></div>
+                  {known && <Lab name="Нотатка" wide><Text value={it.note} set={v => up(x => { x.items[i].note = v; })} /></Lab>}
+                  {st.gm && <Check wide checked={!it.secret} set={v => up(x => { if (v) delete x.items[i].secret; else x.items[i].secret = true; })}>Відомий гравцю: назву, нотатку й «Вжити» видно</Check>}
+                  <div className="wide"><Confirm sm={false} label="Викинути" ask="Точно викинути?" title="Викинути річ" onConfirm={() => toast(`Викинуто: ${name}.`, up(x => { x.items.splice(i, 1); }))} /></div>
                 </div>
               )}
             </div>
@@ -302,7 +306,7 @@ function ItemsBox({ c, ro, edit, up }: SheetApi) {
               <select className="in" aria-label="Що додати" value={picked?.id ?? ""} onChange={e => setPick(e.target.value)}>
                 {itemGroups(cat.items).map(grp => (
                   <optgroup key={grp} label={grp}>
-                    {cat.items.filter(m => m.g === grp).map(m => <option key={m.id} value={m.id}>{marketName(m)}{m.p ? `, ${m.p} куп.` : ""}{hiddenMark(m.hidden)}</option>)}
+                    {cat.items.filter(m => m.g === grp).map(m => <option key={m.id} value={m.id}>{marketName(m)}{m.p ? `, ${m.p} куп.` : ""}{hiddenMark(m.hidden, m.secret)}</option>)}
                   </optgroup>
                 ))}
               </select>
@@ -337,7 +341,8 @@ export function FxChips({ fx }: { fx: ArtFx }) {
 }
 
 /**
- * Artefacts come from the GM's catalogue. Ticking «Споряджено» (called «У контейнері» before 2026-11-22) puts one into a container of the worn armour; the rules then count
+ * An unknown artefact shows a player only «Невідомий артефакт», «Невідомий ефект» and its weight, and does nothing until the GM
+ * reveals it (owner, 2026-12-01: no name, no description). Artefacts come from the GM's catalogue. Ticking «Споряджено» (called «У контейнері» before 2026-11-22) puts one into a container of the worn armour; the rules then count
  * its numbers into attributes and protection. A player sees an artefact's properties only once the GM has made them known.
  */
 function ArtifactsBox({ c, ro, edit, up }: SheetApi) {
@@ -371,30 +376,30 @@ function ArtifactsBox({ c, ro, edit, up }: SheetApi) {
         </div>
         {c.artifacts.length === 0 && !adding && <p className="empty">Артефактів немає.</p>}
         {c.artifacts.map((a, i) => {
-          const isOpen = open === a.id, k = known(a), stt = states[a.id];
+          const isOpen = open === a.id, k = known(a), stt = states[a.id], name = artifactName(a, st.gm);
           return (
             <div className="card" key={a.id}>
               <div className="row between" style={{ alignItems: "flex-start" }}>
                 <div style={{ display: "grid", gap: 2, minWidth: 0 }}>
-                  <b style={{ overflowWrap: "anywhere" }}>{a.name}</b>
-                  {(a.type || a.rarity) && <span className="hint">{[TYPE_NAME[a.type], RARITY_NAME[a.rarity]].filter(Boolean).join(" · ")}</span>}
+                  <b style={{ overflowWrap: "anywhere" }}>{name}{a.secret && st.gm && <span className="chip tagc">невідомий гравцю</span>}</b>
+                  {k && (a.type || a.rarity) && <span className="hint">{[TYPE_NAME[a.type], RARITY_NAME[a.rarity]].filter(Boolean).join(" · ")}</span>}
                 </div>
                 {/* the weight is felt in the hand, so it shows even while the properties are hidden */}
                 <span className="iw num">{kg(num(a.w))} кг</span>
               </div>
-              {k ? <><FxChips fx={a.fx} />{a.note && <span className="hint">{a.note}</span>}</> : <span className="hint">Властивості невідомі.</span>}
+              {k ? <><FxChips fx={a.fx} />{a.note && <span className="hint">{a.note}</span>}</> : <span className="hint">Невідомий ефект.</span>}
               {stt === "noslot" && <div className="neg">Не діє: {cap ? `контейнерів лише ${cap}` : "немає вільного контейнера"}.</div>}
               {stt === "same" && <div className="neg">Не діє: такий самий уже працює, однакові не сумуються.</div>}
-              {stt === "secret" && st.gm && <div className="amber">Не діє, доки властивості приховані від гравця.</div>}
+              {stt === "secret" && st.gm && <div className="amber">Не діє, доки невідомий гравцю.</div>}
               <div className="row between">
                 <Check checked={a.on} disabled={ro || (!a.on && used >= cap)} set={v => up(x => { x.artifacts[i].on = v; })}>Споряджено</Check>
                 {!ro && !edit && <Btn sm pri={isOpen} onClick={() => setOpen(isOpen ? "" : a.id)}>{isOpen ? "Готово" : "Змінити"}</Btn>}
               </div>
               {(edit || isOpen) && !ro && <>
-                {a.d && <span className="hint">{a.d}</span>}
+                {k && a.d && <span className="hint">{a.d}</span>}
                 <div className="fgrid"><Lab name="Вага, кг"><NumIn value={num(a.w)} set={v => up(x => { x.artifacts[i].w = v; })} /></Lab></div>
-                {st.gm && <Check checked={!a.secret} set={v => up(x => { x.artifacts[i].secret = !v; })}>Властивості відомі гравцю: ефекти діють</Check>}
-                <div><Confirm sm={false} label="Викинути" ask="Точно викинути?" title="Викинути артефакт" onConfirm={() => toast(`Викинуто: ${a.name}.`, up(x => { x.artifacts.splice(i, 1); }))} /></div>
+                {st.gm && <Check checked={!a.secret} set={v => up(x => { x.artifacts[i].secret = !v; })}>Відомий гравцю: назву, опис і ефекти видно, ефекти діють</Check>}
+                <div><Confirm sm={false} label="Викинути" ask="Точно викинути?" title="Викинути артефакт" onConfirm={() => toast(`Викинуто: ${name}.`, up(x => { x.artifacts.splice(i, 1); }))} /></div>
               </>}
             </div>
           );
@@ -412,14 +417,15 @@ function ArtifactsBox({ c, ro, edit, up }: SheetApi) {
                 <select className="in" aria-label="Який артефакт додати" value={picked?.id ?? ""} onChange={e => setPick(e.target.value)}>
                   {ART_TYPES.map(([t, tn]) => {
                     const xs = cat.artifacts.filter(x => x.type === t);
-                    return xs.length ? <optgroup key={t} label={tn}>{xs.map(x => <option key={x.id} value={x.id}>{x.n}{x.p ? `, ${x.p} куп.` : ""}{hiddenMark(x.hidden)}</option>)}</optgroup> : null;
+                    return xs.length ? <optgroup key={t} label={tn}>{xs.map(x => <option key={x.id} value={x.id}>{x.n}{x.p ? `, ${x.p} куп.` : ""}{hiddenMark(x.hidden, x.secret)}</option>)}</optgroup> : null;
                   })}
                 </select>
                 <Btn pri onClick={add}>Додати</Btn>
                 <Btn onClick={() => setAdding(false)}>Скасувати</Btn>
               </div>
               {picked && <span className="hint">{[RARITY_NAME[picked.rarity], num(picked.w) > 0 ? `${kg(num(picked.w))} кг` : "", picked.d].filter(Boolean).join(". ")}</span>}
-              {picked && (st.gm || !picked.secret) ? <FxChips fx={picked.fx} /> : picked && <span className="hint">Властивості невідомі.</span>}
+              {picked && <FxChips fx={picked.fx} />}
+              {picked?.secret && <span className="amber">Невідомий гравцям: гравець побачить лише «Невідомий артефакт».</span>}
               {picked?.p ? <Check checked={buy} set={setBuy}>Купити: списати купони</Check> : null}
             </> : <>
               <p className="empty">Майстер ще не додав артефактів.</p>

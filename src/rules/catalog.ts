@@ -22,10 +22,16 @@ export const DEFAULT_CATALOG: Catalog = {
 };
 
 
-/** What a player sees: the GM hides entries that are not open to players yet. */
+/**
+ * What a player sees: the GM hides entries that are not open to players yet, and unknown items and artefacts are never listed
+ * for players, since their names would give them away (owner, 2026-12-01). The GM hands those out.
+ */
 export function forViewer(cat: Catalog, gm: boolean): Catalog {
   if (gm) return cat;
-  return { guns: cat.guns.filter(x => !x.hidden), items: cat.items.filter(x => !x.hidden), armors: cat.armors.filter(x => !x.hidden), artifacts: cat.artifacts.filter(x => !x.hidden) };
+  return {
+    guns: cat.guns.filter(x => !x.hidden), items: cat.items.filter(x => !x.hidden && !x.secret), armors: cat.armors.filter(x => !x.hidden),
+    artifacts: cat.artifacts.filter(x => !x.hidden && !x.secret),
+  };
 }
 
 /** Item groups in the order they first appear. */
@@ -77,6 +83,7 @@ function readItem(o: Record<string, unknown>): CatItem {
   if (nr(o.uses) > 0) m.uses = nr(o.uses);
   const fx = readItemFx(o.fx);
   if (fx) m.fx = fx;
+  if (o.secret === true && !m.ammo) m.secret = true;
   if (o.hidden) m.hidden = true;
   return m;
 }

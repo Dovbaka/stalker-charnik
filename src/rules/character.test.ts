@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_CATALOG, readCatalog } from "./catalog";
+import { DEFAULT_CATALOG, forViewer, readCatalog } from "./catalog";
 import { GUNS, MARKET, modPreset } from "./data";
-import { SHOT0, migrateCart, addArmor, addArtifact, artifactStates, artifactTotals, protection, addGun, newMod, addMarketItem, quickDraw, blankCharacter, cartTotals, dawnLuck, derive, finishDraft, maxHp, migrate, newArmor, newDraft, rangedWeapons, reload, resolveShot, setHp, setLuckPool, shotCalc, skillCost, skillLeft, spendLuck, takeDamage, useItem, wear, weaponModes, weightParts, worn } from "./character";
+import { artifactName, itemName, SHOT0, migrateCart, addArmor, addArtifact, artifactStates, artifactTotals, protection, addGun, newMod, addMarketItem, quickDraw, blankCharacter, cartTotals, dawnLuck, derive, finishDraft, maxHp, migrate, newArmor, newDraft, rangedWeapons, reload, resolveShot, setHp, setLuckPool, shotCalc, skillCost, skillLeft, spendLuck, takeDamage, useItem, wear, weaponModes, weightParts, worn } from "./character";
 import { decode, encode } from "./codes";
 import type { Character } from "./types";
 
@@ -454,5 +454,34 @@ describe("«Вжити» as numbers", () => {
     c.vodka = 1;
     useItem(c, c.items[2].id);
     expect(c.vodka).toBe(0);
+  });
+});
+
+describe("unknown things", () => {
+  it("a player sees «Невідомий …» and nothing else; the GM sees the thing", () => {
+    expect(artifactName({ name: "Медуза", secret: true }, false)).toBe("Невідомий артефакт");
+    expect(artifactName({ name: "Медуза", secret: true }, true)).toBe("Медуза");
+    expect(artifactName({ name: "Медуза", secret: false }, false)).toBe("Медуза");
+    expect(itemName({ name: "Дивна ампула", secret: true }, false)).toBe("Невідомий предмет");
+    expect(itemName({ name: "Хліб" }, false)).toBe("Хліб");
+  });
+
+  it("unknown items and artefacts are never in a player's list; the GM sees them all", () => {
+    const cat = readCatalog({ items: [{ g: "Різне", n: "Ампула", secret: true }, { g: "Різне", n: "Хліб" }, { g: "Набої", ammo: true, cal: "9×18", pack: 30, secret: true }],
+      artifacts: [{ n: "Медуза" }, { n: "Відома", secret: false }] })!;
+    expect(cat.items.map(m => !!m.secret)).toEqual([true, false, false]); // rounds are never unknown
+    expect(forViewer(cat, false).items.map(m => m.n ?? m.cal)).toEqual(["Хліб", "9×18"]);
+    expect(forViewer(cat, false).artifacts.map(a => a.n)).toEqual(["Відома"]);
+    expect(forViewer(cat, true)).toBe(cat);
+  });
+
+  it("an unknown thing given to a sheet stays unknown and never joins a known stack of the same name", () => {
+    const c = simka();
+    addMarketItem(c, { g: "Різне", n: "Ампула", w: 0.1, p: 0, fx: { hp: 5 } });
+    addMarketItem(c, { g: "Різне", n: "Ампула", w: 0.1, p: 0, fx: { hp: 5 }, secret: true });
+    addMarketItem(c, { g: "Різне", n: "Ампула", w: 0.1, p: 0, fx: { hp: 5 }, secret: true });
+    expect(c.items.map(i => [i.name, i.qty, !!i.secret])).toEqual([["Ампула", 1, false], ["Ампула", 2, true]]);
+    const back = migrate(JSON.parse(JSON.stringify({ ...c, items: [...c.items, { id: "z", name: "Хліб", qty: 1, w: 0.5, note: "", secret: "так" }] })));
+    expect(back.items.map(i => i.secret)).toEqual([undefined, true, undefined]);
   });
 });

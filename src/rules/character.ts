@@ -66,7 +66,10 @@ export function migrate(raw: unknown): Character {
   const armors = s.armors as Record<string, unknown>[];
   armors.forEach((a, i) => { a.on = !!a.on && armors.findIndex(x => x.on) === i; });
   s.artifacts = (s.artifacts as Record<string, unknown>[]).map(sheetArtifact);
-  for (const it of s.items as Record<string, unknown>[]) { const fx = readItemFx(it.fx); if (fx) it.fx = fx; else delete it.fx; }
+  for (const it of s.items as Record<string, unknown>[]) {
+    const fx = readItemFx(it.fx); if (fx) it.fx = fx; else delete it.fx;
+    if (it.secret !== true) delete it.secret;
+  }
   delete s.by;
   delete s.secret; // private notes live in their own document
   s.v = 2;
@@ -157,6 +160,12 @@ export function protection(c: Character): Record<"kin" | "acid" | "fire" | "elec
 }
 /** The radiation worn artefacts add (+) or draw out (−) at the start of each turn, in words. */
 export const radTurnText = (v: number) => (v > 0 ? `Артефакти: +${v} рад на початку кожного ходу.` : `Артефакти виводять ${-v} рад на початку кожного ходу.`);
+/* ---------- unknown things ---------- */
+export const UNKNOWN_ARTIFACT = "Невідомий артефакт";
+export const UNKNOWN_ITEM = "Невідомий предмет";
+/** The name a viewer sees: the GM sees everything, a player sees nothing of an unknown thing but that it is unknown. */
+export const artifactName = (a: Pick<Artifact, "name" | "secret">, gm: boolean) => (a.secret && !gm ? UNKNOWN_ARTIFACT : a.name);
+export const itemName = (it: Pick<Item, "name" | "secret">, gm: boolean) => (it.secret && !gm ? UNKNOWN_ITEM : it.name);
 /** Takes an artefact from the catalogue as a copy; it goes to the backpack, not into a container. */
 export function addArtifact(c: Character, e: CatArtifact, id = uid()): void {
   c.artifacts.push({ id, name: e.n, catId: e.id, type: e.type, rarity: e.rarity, d: e.d, note: e.note, fx: { ...e.fx }, w: num(e.w), secret: e.secret, on: false });
@@ -396,11 +405,13 @@ export function addMarketItem(c: Character, m: MarketEntry): void {
     return;
   }
   const name = m.n ?? "";
-  const it = c.items.find(x => x.name === name);
+  // an unknown thing never joins a known stack of the same name, nor the other way round
+  const it = c.items.find(x => x.name === name && !!x.secret === !!m.secret);
   if (it) { it.qty = num(it.qty) + 1; if (m.uses && !(num(it.uses) > 0)) it.uses = m.uses; return; }
   const o: Item = { id: uid(), name, qty: 1, w: m.w ?? 0, note: m.d ?? "" };
   if (m.uses) { o.uses = m.uses; o.max = m.uses; }
   if (hasItemFx(m.fx)) o.fx = { ...m.fx };
+  if (m.secret) o.secret = true;
   c.items.push(o);
 }
 export const newMod = (p: ModPreset) => ({ id: uid(), name: p.name, kind: p.kind, bonus: p.bonus });

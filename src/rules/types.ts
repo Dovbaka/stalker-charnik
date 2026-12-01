@@ -22,6 +22,8 @@ export interface Item {
   max?: number;
   /** what «Вжити» does; one press takes one off the count, or one use off a kit */
   fx?: ItemFx;
+  /** unknown to the player: shown as «Невідомий предмет», nothing else, until the GM reveals it */
+  secret?: boolean;
   ammo?: boolean;
   cal?: string;
 }
@@ -80,7 +82,7 @@ export interface Artifact {
   fx: ArtFx;
   /** weight, kg: some artefacts are very heavy (the GM, 2026-11-22); counted in the load, in a container or not */
   w: number;
-  /** properties hidden from the player until the GM reveals them */
+  /** unknown to the player until the GM reveals it: shown as «Невідомий артефакт», no name, no description, no effects, and it does nothing */
   secret: boolean;
   /** in a container of the worn armour */
   on: boolean;

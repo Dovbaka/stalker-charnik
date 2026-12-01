@@ -1,5 +1,6 @@
 // An in-memory stand-in for Firebase: local development (`?demo` in the address) and tests.
-import { blankCharacter, maxHp } from "../rules/character";
+import { DEFAULT_CATALOG } from "../rules/catalog";
+import { addArtifact, blankCharacter, maxHp } from "../rules/character";
 import { GM_FIELDS } from "../roles";
 import { DEMO_NPCS } from "./demoNpcs";
 import type { Backend, CharDoc, RemoteChar, User } from "./types";
@@ -36,6 +37,9 @@ export function memoryBackend(opts: { user?: User | null; seed?: boolean; gms?: 
     Object.assign(c.attrs, { spr: 2, til: 3, spy: 4, rea: 2, mud: 5 });
     Object.assign(c.skills, { medicine: 4, science: 3 });
     c.hp = maxHp(c) - 8; c.rad = 140; c.cid = "demo-other";
+    // one unknown artefact and one unknown thing, to see what a player sees of them
+    addArtifact(c, DEFAULT_CATALOG.artifacts.find(a => a.n === "Медуза")!, "demo-art");
+    c.items.push({ id: "demo-amp", name: "Ампула з зеленою рідиною", qty: 1, w: 0.1, note: "знайдено в лабораторії", fx: { hp: 5 }, secret: true });
     docs.set("demo-other", { owner: "demo-other-user", ownerName: "Інший гравець", by: "seed", updatedAt: 1, char: c });
   }
 
