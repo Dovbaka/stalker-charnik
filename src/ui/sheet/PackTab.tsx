@@ -15,7 +15,7 @@ function useCatalog() {
 }
 const NOT_IN_CATALOG = "Цього вже немає в каталозі.";
 /** marks in the GM's lists: hidden from players' lists, unknown to players */
-const hiddenMark = (hidden?: boolean, secret?: boolean) => (hidden ? " · приховано" : "") + (secret ? " · невідомий" : "");
+const hiddenMark = (hidden?: boolean, secret?: boolean) => (secret ? " · невідомий" : hidden ? " · видає майстер" : "");
 
 /** Everything the character owns: coupons, the load, weapons, armour, items, artefacts. */
 export function PackTab(api: SheetApi) {

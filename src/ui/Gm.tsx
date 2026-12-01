@@ -79,7 +79,7 @@ export function GmMenu() {
         <div key={grp}>
           <div className="wgh lbl">{grp}</div>
           {xs.map(g => (
-            <Entry key={g.id} id={g.id} name={g.n} price={g.p} hidden={!!g.hidden} edit={() => open({ kind: "guns", e: g })}
+            <Entry key={g.id} id={g.id} name={g.n} price={g.p} access={accessOf(g)} edit={() => open({ kind: "guns", e: g })}
               meta={[g.range, g.dmg, g.cal, g.mag ? `магазин ${g.mag}` : "", g.nato ? "НАТО" : "", kg(g.w) + " кг"].filter(Boolean).join(" · ")}
               extra={(g.mods ?? []).map(k => MOD_INFO[k].name).join(", ")} />
           ))}
@@ -92,8 +92,8 @@ export function GmMenu() {
       <div key={grp}>
         <div className="wgh lbl">{grp}</div>
         {list.filter(m => m.g === grp).map(m => (
-          <Entry key={m.id} id={m.id} name={marketName(m) || "Без назви"} price={m.p} hidden={!!m.hidden} edit={() => open({ kind: "items", e: m })}
-            meta={[m.ammo ? "" : kg(m.w ?? 0) + " кг", m.uses ? `використань ${m.uses}` : "", m.fx ? `«Вжити»: ${itemFxText(m.fx)}` : "", m.secret ? "невідомий гравцям" : ""].filter(Boolean).join(" · ")}
+          <Entry key={m.id} id={m.id} name={marketName(m) || "Без назви"} price={m.p} access={accessOf(m)} edit={() => open({ kind: "items", e: m })}
+            meta={[m.ammo ? "" : kg(m.w ?? 0) + " кг", m.uses ? `використань ${m.uses}` : "", m.fx ? `«Вжити»: ${itemFxText(m.fx)}` : ""].filter(Boolean).join(" · ")}
             extra={m.d} />
         ))}
       </div>
@@ -107,8 +107,8 @@ export function GmMenu() {
         <div key={t}>
           <div className="wgh lbl">{tn}</div>
           {xs.map(a => (
-            <Entry key={a.id} id={a.id} name={a.n} price={a.p} hidden={!!a.hidden} edit={() => open({ kind: "artifacts", e: a })}
-              meta={[RARITY_NAME[a.rarity], kg(a.w) + " кг", a.secret ? "невідомий гравцям" : "відомий гравцям"].join(" · ")} extra={a.note}
+            <Entry key={a.id} id={a.id} name={a.n} price={a.p} access={accessOf(a)} edit={() => open({ kind: "artifacts", e: a })}
+              meta={[RARITY_NAME[a.rarity], kg(a.w) + " кг"].join(" · ")} extra={a.note}
               chips={<FxChips fx={a.fx} />} />
           ))}
         </div>
@@ -116,7 +116,7 @@ export function GmMenu() {
     });
   } else {
     body = cat.armors.filter(a => match(a.n)).map(a => (
-      <Entry key={a.id} id={a.id} name={a.n} price={a.p} hidden={!!a.hidden} edit={() => open({ kind: "armors", e: a })}
+      <Entry key={a.id} id={a.id} name={a.n} price={a.p} access={accessOf(a)} edit={() => open({ kind: "armors", e: a })}
         meta={`кін ${a.kin} · кисл ${a.acid} · вог ${a.fire} · ел ${a.elec} · рад ${a.rad} · ${kg(a.w)} кг · контейнерів ${a.slots}`} extra={a.note} />
     ));
   }
@@ -149,14 +149,15 @@ export function GmMenu() {
 }
 
 /** One catalogue entry in the list: name, numbers, price; «Змінити» opens the dialog. */
-function Entry({ id, name, meta, extra, chips, price, hidden, edit }: {
-  id: string; name: string; meta: string; extra?: string; chips?: ReactNode; price: number; hidden: boolean; edit: () => void;
+function Entry({ id, name, meta, extra, chips, price, access, edit }: {
+  id: string; name: string; meta: string; extra?: string; chips?: ReactNode; price: number; access: Access; edit: () => void;
 }) {
+  const hidden = access !== "list";
   return (
     <div className={cx("card", hidden && "hid")} id={"cat-" + id}>
       <div className="row between" style={{ alignItems: "flex-start" }}>
         <div style={{ display: "grid", gap: 2, minWidth: 0 }}>
-          <b style={{ overflowWrap: "anywhere" }}>{name}{hidden && <span className="chip tagc">приховано</span>}</b>
+          <b style={{ overflowWrap: "anywhere" }}>{name}{hidden && <span className="chip tagc">{ACCESS_MARK[access]}</span>}</b>
           {meta && <span className="hint num">{meta}</span>}
           {chips}
           {extra && <span className="hint">{extra}</span>}
@@ -213,9 +214,7 @@ function EntryDialog({ start, isNew, gunGroups, itemGroups, save, remove, close 
           {d.kind === "items" && <ItemFields m={d.e} groups={itemGroups} set={edit<CatItem>} />}
           {d.kind === "armors" && <ArmorFields a={d.e} set={edit<CatArmor>} />}
           {d.kind === "artifacts" && <ArtifactFields a={d.e} set={edit<CatArtifact>} />}
-          <Check checked={!!d.e.hidden} set={v => edit<{ hidden?: boolean }>(x => { if (v) x.hidden = true; else delete x.hidden; })}>
-            Приховано від гравців: немає в їхньому списку, видає лише майстер
-          </Check>
+          <AccessField d={d} set={a => edit<{ hidden?: boolean; secret?: boolean }>(x => setAccess(x, a, d.kind === "artifacts"))} />
           {err && <div className="neg">{err}</div>}
           <div className="row between wrapg">
             <div className="row">
@@ -227,6 +226,38 @@ function EntryDialog({ start, isNew, gunGroups, itemGroups, save, remove, close 
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * What players have of an entry, as one choice (owner, 2026-12-01, instead of two checkboxes side by side):
+ * in their list; given by the GM only; or given by the GM and unknown, so a copy shows only «Невідомий …» until revealed.
+ * Stored as the two flags the rest of the app reads: `hidden` and `secret`.
+ */
+type Access = "list" | "gm" | "unknown";
+const accessOf = (e: { hidden?: boolean; secret?: boolean }): Access => (e.secret ? "unknown" : e.hidden ? "gm" : "list");
+const ACCESS_MARK: Record<Access, string> = { list: "", gm: "видає майстер", unknown: "невідомий" };
+function setAccess(x: { hidden?: boolean; secret?: boolean }, a: Access, artifact: boolean) {
+  if (a === "gm") x.hidden = true; else delete x.hidden;
+  if (artifact) x.secret = a === "unknown"; else if (a === "unknown") x.secret = true; else delete x.secret;
+}
+function AccessField({ d, set }: { d: Draft; set: (a: Access) => void }) {
+  const canUnknown = d.kind === "artifacts" || (d.kind === "items" && !d.e.ammo);
+  const a = accessOf(d.e);
+  const what = d.kind === "artifacts" ? "Невідомий артефакт" : "Невідомий предмет";
+  const hint = a === "list" ? "Гравці бачать його у своєму списку й можуть узяти або купити самі."
+    : a === "gm" ? "У списку гравців його немає. Видаєш ти в листку гравця, і гравець бачить його повністю."
+    : `У списку гравців його немає. Видаєш ти, а гравець бачить лише «${what}»${d.kind === "artifacts" ? ", і він не діє" : ""}, доки ти не відкриєш.`;
+  return (
+    <Lab name="Для гравців" wide>
+      <select className="in" value={a} onChange={e => set(e.target.value as Access)}>
+        <option value="list">У списку гравців</option>
+        <option value="gm">Видає лише майстер</option>
+        {canUnknown && <option value="unknown">Невідомий, видає майстер</option>}
+      </select>
+      {/* a div: a span right inside the label would take the label's heading style */}
+      <div className="hint">{hint}</div>
+    </Lab>
   );
 }
 
@@ -337,9 +368,6 @@ function ItemFields({ m, groups, set }: { m: CatItem; groups: string[]; set: (fn
           hint="Кожне «Вжити» знімає одну штуку, а з набору одне використання. Радіація: мінус виводить, плюс додає." />
       )}
       <Lab name="Опис" wide><Text value={m.d ?? ""} set={v => set(x => { if (v) x.d = v; else delete x.d; })} /></Lab>
-      {!m.ammo && <Check wide checked={!!m.secret} set={v => set(x => { if (v) x.secret = true; else delete x.secret; })}>
-        Невідомий предмет: гравці бачать лише «Невідомий предмет» без назви, опису й «Вжити», доки ти не відкриєш; у їхньому списку його немає
-      </Check>}
     </div>
   );
 }
@@ -359,7 +387,7 @@ function ArmorFields({ a, set }: { a: CatArmor; set: (fn: (x: CatArmor) => void)
 
 /**
  * One artefact. Effects the sheet counts are picked from a list and given a number; anything it cannot count
- * (bleeding, healing) goes in words. While its properties are hidden from players, the artefact does nothing.
+ * (bleeding, healing) goes in words. While it is unknown to players, the artefact does nothing.
  */
 function ArtifactFields({ a, set }: { a: CatArtifact; set: (fn: (x: CatArtifact) => void) => void }) {
   return (
@@ -374,7 +402,6 @@ function ArtifactFields({ a, set }: { a: CatArtifact; set: (fn: (x: CatArtifact)
         set={fn => set(x => { fn(x.fx); })} empty="Жодного. Додай зі списку нижче."
         hint="Мінус ослаблює: −4 захисту від електрики означає +4 шкоди електрикою. У радіації за хід плюс накопичує, мінус виводить." />
       <Lab name="Інші ефекти словами" wide><Text value={a.note} placeholder="кровотеча, лікування" set={v => set(x => { x.note = v; })} /></Lab>
-      <Check wide checked={a.secret} set={v => set(x => { x.secret = v; })}>Невідомий гравцям: вони бачать лише «Невідомий артефакт» без назви, опису й ефектів, і він не діє, доки ти не відкриєш</Check>
     </div>
   );
 }
